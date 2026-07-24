@@ -143,6 +143,10 @@ The server listens on `0.0.0.0:3000` by default — open your browser to access 
 }
 ```
 
+**Web Demo UI:**
+
+![Server Web UI](assets/tts_server.jpg)
+
 ## Supported Voices
 
 50+ voices across multiple languages:
@@ -328,6 +332,10 @@ Output goes to `static/wasm-pkg/`:
 Test in a browser via `rust_wasm_demo.html` in the `static/` directory.
 
 > **Architecture**: The WASM binary handles G2P only (Chinese segmentation, pinyin conversion, phonemization). ONNX model inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime-web) (CDN: `onnxruntime-web@1.21.0`), loaded and executed in JavaScript. Model files (`*.onnx`, `voices.json`, `*.bin`) must be downloaded separately — see FAQ.
+
+**WASM Demo UI:**
+
+![WASM Demo UI](assets/tts_wasm.jpg)
 
 ### Python Scripts
 

@@ -141,10 +141,14 @@ KOKOROS_CONFIG=my_config.toml ./kokoros-server
   "audio_base64": "UklGRiQ...base64编码的WAV数据",
   "duration": 2.35
 }
+
 ```
 
-## 支持的发音人
+**Web 演示界面：**
 
+![Server Web 界面](assets/tts_server.jpg)
+
+## 支持的发音人
 总共支持 50+ 种发音人，涵盖多种语言和风格：
 
 | 前缀 | 语言 | 示例 |
@@ -328,6 +332,10 @@ wasm-pack build crates/kokoros-core \
 构建后可通过 `static/` 目录下的 `rust_wasm_demo.html` 在浏览器中测试。
 
 > **架构说明**：WASM 二进制仅处理 G2P（中文分词、拼音转换、音素化）。ONNX 模型推理使用 [ONNX Runtime Web](https://github.com/microsoft/onnxruntime-web)（CDN: `onnxruntime-web@1.21.0`），在浏览器中通过 JavaScript 加载和执行。模型文件（`*.onnx`、`voices.json`、`*.bin`）需要单独下载，参考 FAQ。
+
+**WASM 演示界面：**
+
+![WASM 演示界面](assets/tts_wasm.jpg)
 
 ### Python 脚本
 
