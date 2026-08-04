@@ -6,7 +6,7 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 mkdir -p "$PROJECT_DIR/models"
 
 echo "Downloading Kokoro v1.1-zh ONNX models..."
-RELEASE_URL="https://github.com/doiito/kokoroi-rs/releases/download/model-files-v1.1"
+RELEASE_URL="https://github.com/doiito/kokoroi-rs/releases/download/v0.1.2"
 
 # Download recommended model (M - int8, 79MB)
 wget -c "${RELEASE_URL}/kokoro-v1.1-zh-m.onnx" \

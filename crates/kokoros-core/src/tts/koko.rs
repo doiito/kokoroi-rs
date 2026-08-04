@@ -82,8 +82,8 @@ pub struct InitConfig {
 impl Default for InitConfig {
     fn default() -> Self {
         Self {
-            model_url: "https://github.com/doiito/kokoroi-rs/releases/download/model-files-v1.1/kokoro-v1.1-zh-m.onnx".into(),
-            voices_url: "https://github.com/doiito/kokoroi-rs/releases/download/model-files-v1.1/voices-v1.0.bin".into(),
+            model_url: "https://github.com/doiito/kokoroi-rs/releases/download/v0.1.2/kokoro-v1.1-zh-m.onnx".into(),
+            voices_url: "https://github.com/doiito/kokoroi-rs/releases/download/v0.1.2/voices-v1.0.bin".into(),
             sample_rate: 24000,
         }
     }
