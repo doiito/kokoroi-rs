@@ -127,6 +127,29 @@ impl SortedAudioQueue {
         }
     }
 
+    /// Blocks until the next chunk is available, or returns `None` once the
+    /// queue has been marked ended and drained. Unlike [`pop_next`], this
+    /// never gives up on chunks that are still being generated, so slow
+    /// inference cannot truncate the output.
+    pub fn pop_next_blocking(&self) -> Option<Vec<f32>> {
+        let mut data = self.data.lock().unwrap();
+        
+        loop {
+            let next_idx = *self.next_index.lock().unwrap();
+            
+            if let Some(samples) = data.remove(&next_idx) {
+                *self.next_index.lock().unwrap() += 1;
+                return Some(samples);
+            }
+            
+            if *self.ended.lock().unwrap() && data.is_empty() {
+                return None;
+            }
+            
+            data = self.condvar.wait(data).unwrap();
+        }
+    }
+
     pub fn mark_ended(&self) {
         *self.ended.lock().unwrap() = true;
         self.condvar.notify_all();

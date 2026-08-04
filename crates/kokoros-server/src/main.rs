@@ -196,7 +196,6 @@ async fn tts_handler(
     let splitter = kokoros::pipeline::TextSplitter::default();
     let sub_texts = splitter.split_by_phoneme_limit(&req.text, |t| phonemizer.phonemize(t, "zh").chars().count());
     
-    let total_chunks = sub_texts.len();
     for (idx, sub_text) in sub_texts.iter().enumerate() {
         let text = Arc::new(sub_text.clone());
         let _ = text_queue.send(TextChunk { index: idx, text });
@@ -204,21 +203,13 @@ async fn tts_handler(
     let _ = text_queue.send_end();
     
     let mut all_samples = Vec::new();
-    let mut idx = 0;
-    while idx < total_chunks {
-        if let Some(samples) = audio_queue.pop_next(5000) {
-            all_samples.extend(samples);
-            idx += 1;
-        } else {
-            break;
-        }
-    }
-    
-    audio_queue.mark_ended();
-    
     let _ = preprocessor_handle.join();
     for handle in generator_handles {
         let _ = handle.join();
+    }
+    audio_queue.mark_ended();
+    while let Some(samples) = audio_queue.pop_next(5000) {
+        all_samples.extend(samples);
     }
     
     let duration = all_samples.len() as f32 / audio::SAMPLE_RATE as f32;
@@ -288,7 +279,6 @@ async fn tts_stream_handler(
     let splitter = kokoros::pipeline::TextSplitter::default();
     let sub_texts = splitter.split_by_phoneme_limit(&req.text, |t| phonemizer.phonemize(t, "zh").chars().count());
     
-    let total_chunks = sub_texts.len();
     for (idx, sub_text) in sub_texts.iter().enumerate() {
         let text = Arc::new(sub_text.clone());
         let _ = text_queue.send(TextChunk { index: idx, text });
@@ -299,32 +289,33 @@ async fn tts_stream_handler(
     let audio_queue_clone = Arc::clone(&audio_queue);
     
     std::thread::spawn(move || {
-        let mut idx = 0;
-        while idx < total_chunks {
-            if let Some(samples) = audio_queue_clone.pop_next(5000) {
-                let pcm = audio::float_samples_to_pcm(&samples);
-                let b64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &pcm);
-                let msg = SSEData::AudioChunk { chunk_index: idx, audio_base64: b64 };
-                if tx_clone.blocking_send(Event::default().json_data(msg)).is_err() {
-                    break;
-                }
-                idx += 1;
-            } else {
-                break;
-            }
-        }
-        
-        let total_samples: usize = idx * 48000;
-        let total_duration = total_samples as f32 / audio::SAMPLE_RATE as f32;
-        let complete_msg = SSEData::Complete { total_duration };
-        let _ = tx_clone.blocking_send(Event::default().json_data(complete_msg));
-        
-        audio_queue_clone.mark_ended();
-        
         let _ = preprocessor_handle.join();
         for handle in generator_handles {
             let _ = handle.join();
         }
+        audio_queue_clone.mark_ended();
+    });
+    
+    std::thread::spawn(move || {
+        let mut idx = 0;
+        let mut total_samples = 0usize;
+        while let Some(samples) = audio_queue.pop_next_blocking() {
+            if samples.is_empty() {
+                continue;
+            }
+            let pcm = audio::float_samples_to_pcm(&samples);
+            let b64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &pcm);
+            let msg = SSEData::AudioChunk { chunk_index: idx, audio_base64: b64 };
+            if tx_clone.blocking_send(Event::default().json_data(msg)).is_err() {
+                break;
+            }
+            idx += 1;
+            total_samples += samples.len();
+        }
+        
+        let total_duration = total_samples as f32 / audio::SAMPLE_RATE as f32;
+        let complete_msg = SSEData::Complete { total_duration };
+        let _ = tx_clone.blocking_send(Event::default().json_data(complete_msg));
     });
     
     Sse::new(ReceiverStream::new(rx)).keep_alive(KeepAlive::default())
